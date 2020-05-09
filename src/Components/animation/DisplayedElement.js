@@ -4,6 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import theme from '../../styles/theme.style';
 
+import debug from './debug';
+
 /** An element displayed in a drill animation */
 class DisplayedElement extends React.Component {
   /* Props must contain:
@@ -21,54 +23,38 @@ class DisplayedElement extends React.Component {
     super(props);
 
     // TODO: put the constant coefficient used in the following somewhere to avoir writing them twice (in this class and in DrillCuts)
-    var dimensionMin = Math.min(this.props.animationWidth, this.props.animationHeight);
-    this.props.playerRadius = dimensionMin / 12;
+    this.props.playerRadius = Math.min(this.props.animationWidth, this.props.animationHeight) / 12;
     this.props.discRadius = this.props.playerRadius / 2;
-    this.props.coneSize = (this.props.playerRadius * 5) / 16;
-
-    this.props.bottomconeSize = (this.props.playerRadius * 14) / 16;
-    this.props.borderWidth = (this.props.discRadius * 8) / 10;
-
-    /* Current position of the element in pixels */
+    this.props.bottomconeSize = this.props.playerRadius / 2;
 
     this.currentPosition = new Animated.ValueXY({ x: 0, y: 0 });
 
-    this.xCut = 10;
-    this.yCut = 10;
-
-    this.top = 0;
-    this.left = 0;
-
     // Add a listener on each coordinate offset to get its value at the end of each move
-    this.currentPosition.x.addListener(({ value }) => (this._value = value));
-    this.currentPosition.y.addListener(({ value }) => (this._value = value));
+    this.currentPosition.x.addListener(({ value }) => {
+      this._value = value;
+    });
+    this.currentPosition.y.addListener(({ value }) => {
+      this._value = value;
+    });
 
     // True if the element has already been moved
     this.moved = false;
     this._val = { x: 0, y: 0 };
-    this.previousX = -1;
-    this.previousY = -1;
 
     this.currentPosition.addListener(value => (this._val = value)); // Initialize PanResponder with move handling
 
     // Initiate the panResponder
     this.panResponder = PanResponder.create({
       // Ask to be the responder
-      onStartShouldSetPanResponder: (event, gesture) => true,
+      onStartShouldSetPanResponder: () => true,
 
       // Called when the gesture starts
-      onPanResponderGrant: (event, gesture) => {
-        // We always want an element displayed at the original position of the first element.
-        // If the current element A is moved for the first time, we create a new element B at the original position of A
-        // If A is moved again, we do not do anything. B (or an element created by B) will be at the original position of A.
-        if (this.props.movable && this.props.onClick !== undefined && !this.moved) {
+      onPanResponderGrant: () => {
+        if (this.props.movable) {
           this.currentPosition.setOffset({
             x: this._val.x,
             y: this._val.y,
           });
-
-          this.props.onClick();
-          this.moved = true;
 
           this.currentPosition.setValue({ x: 0, y: 0 });
         }
@@ -80,10 +66,10 @@ class DisplayedElement extends React.Component {
         : undefined,
 
       onPanResponderRelease: (evt, gesturestate) => {
-        if (this.props.movable && this.props.onMoveEnd !== undefined) {
+        if (this.props.movable && this.props.onMoveEnd !== undefined && this.props.onMoveEnd !== null) {
           this.props.onMoveEnd(this, this.currentPosition.x._value, this.currentPosition.y._value);
-          this.currentPosition.setValue({ x: 0, y: 0 });
         }
+        debug('release: ' + this.currentPosition.x._value + '/' + this.currentPosition.y._value);
       },
     });
   }
@@ -107,7 +93,6 @@ class DisplayedElement extends React.Component {
       transform: this.currentPosition.getTranslateTransform(),
     };
 
-    /* Returns a component according to the element type */
     switch (this.props.id) {
       case 'defense':
         return (
@@ -119,8 +104,8 @@ class DisplayedElement extends React.Component {
               { height: this.props.playerRadius },
               { width: this.props.playerRadius },
               { borderRadius: this.props.playerRadius },
-              { top: this.top },
-              { left: this.left },
+              { left: 0 },
+              { top: 0 },
             ]}
             key={this.props.key}
           >
@@ -138,8 +123,8 @@ class DisplayedElement extends React.Component {
               { height: this.props.playerRadius },
               { width: this.props.playerRadius },
               { borderRadius: this.props.playerRadius },
-              { top: this.top },
-              { left: this.left },
+              { left: 0 },
+              { top: 0 },
             ]}
             key={this.props.key}
           >
@@ -168,12 +153,12 @@ class DisplayedElement extends React.Component {
             style={[
               panStyle,
               styles.disc,
-              { height: this.props.discRadius },
-              { width: this.props.discRadius },
-              { borderRadius: this.props.discRadius },
-              { borderWidth: this.props.discRadius / 10 },
-              { top: this.top },
-              { left: this.left },
+              { height: 20 },
+              { width: 20 },
+              { borderRadius: 20 },
+              { borderWidth: 2 },
+              { left: 0 },
+              { top: 0 },
             ]}
             key={this.props.key}
           />
@@ -187,11 +172,11 @@ class DisplayedElement extends React.Component {
             style={[
               panStyle,
               styles.triangle,
-              { borderLeftWidth: this.props.borderWidth },
-              { borderRightWidth: this.props.borderWidth },
+              { borderLeftWidth: this.props.bottomconeSize / 2 },
+              { borderRightWidth: this.props.bottomconeSize / 2 },
               { borderBottomWidth: this.props.bottomconeSize },
-              { top: this.top },
-              { left: this.left },
+              { top: 0 },
+              { left: 0 },
             ]}
             key={this.props.key}
           />
@@ -214,17 +199,15 @@ const styles = StyleSheet.create({
     color: theme.OFFENSE_TEXT_COLOR,
     fontWeight: 'bold',
   },
-
   offense: {
     position: 'absolute',
-    textAlign: 'center',
-    textAlignVertical: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   offenseText: {
     fontWeight: 'bold',
     color: theme.OFFENSE_TEXT_COLOR,
   },
-
   gradient: {
     flex: 1,
     alignItems: 'center',
@@ -236,7 +219,6 @@ const styles = StyleSheet.create({
     borderColor: theme.DISC_BORDER,
     backgroundColor: theme.DISC_COLOR,
   },
-
   triangle: {
     position: 'absolute',
     backgroundColor: 'transparent',
