@@ -9,7 +9,7 @@ You need a recent version of nodejs.
 Clone the project and install all its dependancies:
 
 ```
-git clone git@github.com:disc-in/UltimateApp.git
+git clone git@github.com:greenearth266/UltimateApp.git
 cd UltimateApp
 yarn install
 ```
